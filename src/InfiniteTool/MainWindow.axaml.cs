@@ -105,6 +105,75 @@ namespace InfiniteTool
             about.Show();
         }
 
+        private async void acroJumpKey_Click(object? sender, RoutedEventArgs e)
+        {
+            if (await CaptureAcrophobiaKey("jump") is (int vk, string name))
+                this.Game.Acrophobia.Keys.SetJumpKey(vk, name);
+        }
+
+        private async void acroCrouchKey_Click(object? sender, RoutedEventArgs e)
+        {
+            if (await CaptureAcrophobiaKey("crouch") is (int vk, string name))
+                this.Game.Acrophobia.Keys.SetCrouchKey(vk, name);
+        }
+
+        // A single key (modifiers like Left Ctrl count on their own) or a right/middle/side mouse button.
+        // Left click is left out so clicking the window doesn't bind it; Esc cancels.
+        private async Task<(int Vk, string Name)?> CaptureAcrophobiaKey(string action)
+        {
+            (int, string)? result = null;
+            var dialog = new Window
+            {
+                Title = "Acrophobia " + action,
+                Content = new TextBlock
+                {
+                    Text = $"Press the key or mouse button {action} is bound to in Halo.\nEsc cancels.",
+                    Margin = new Thickness(20),
+                    TextAlignment = Avalonia.Media.TextAlignment.Center,
+                },
+                SizeToContent = SizeToContent.WidthAndHeight,
+                CanResize = false,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            };
+            dialog.AddHandler(KeyDownEvent, (_, ke) =>
+            {
+                ke.Handled = true;
+                if (ke.Key == Key.Escape)
+                {
+                    dialog.Close();
+                    return;
+                }
+                var vk = Avalonia.Win32.Input.KeyInterop.VirtualKeyFromKey(ke.Key);
+                if (vk != 0)
+                {
+                    result = (vk, KeyName(ke.Key.ToString()));
+                    dialog.Close();
+                }
+            }, RoutingStrategies.Tunnel);
+            dialog.AddHandler(PointerPressedEvent, (_, pe) =>
+            {
+                (int vk, string name) = pe.GetCurrentPoint(dialog).Properties.PointerUpdateKind switch
+                {
+                    PointerUpdateKind.RightButtonPressed => (0x02, "Right Mouse"),
+                    PointerUpdateKind.MiddleButtonPressed => (0x04, "Middle Mouse"),
+                    PointerUpdateKind.XButton1Pressed => (0x05, "Mouse 4"),
+                    PointerUpdateKind.XButton2Pressed => (0x06, "Mouse 5"),
+                    _ => (0, ""),
+                };
+                if (vk != 0)
+                {
+                    pe.Handled = true;
+                    result = (vk, name);
+                    dialog.Close();
+                }
+            }, RoutingStrategies.Tunnel);
+            await dialog.ShowDialog(this);
+            return result;
+
+            // "LeftCtrl" -> "Left Ctrl"
+            static string KeyName(string key) => System.Text.RegularExpressions.Regex.Replace(key, "(?<=[a-z])(?=[A-Z0-9])", " ");
+        }
+
         private void openLogLocation_Click(object sender, RoutedEventArgs e)
         {
             Process.Start("explorer.exe", string.Format("/select,\"{0}\"", (Application.Current as App).LogLocation));

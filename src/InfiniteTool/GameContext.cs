@@ -138,6 +138,9 @@ namespace InfiniteTool
 
         public ObservableCollection<ActionItem> Hacks { get; set; }
 
+        /// <summary>Custom Acrophobia skull: re-press jump in the air to fly where you aim, crouch in the air to hover.</summary>
+        public Acrophobia Acrophobia { get; }
+
         public string PlayerVelocity { get; set; }
 
         public bool ProbablyInGame { get; set; }
@@ -165,6 +168,7 @@ namespace InfiniteTool
             this.Instance = instance;
             this.Persistence = progression;
             this.logger = logger;
+            this.Acrophobia = new Acrophobia(instance, logger);
 
             var tags = Tags.LoadTags();
             this.Weapons = new ObservableCollection<TagInfo>(tags.Weapons);
@@ -223,6 +227,7 @@ namespace InfiniteTool
                 new("Toggle Invuln","invuln", Instance.ToggleInvuln, Instance.PlayerIsInvulnerable),
 
                 new("No clip", "noclip", Instance.TogglePlayerNoClip, Instance.PlayerNoClip),
+                new("Acrophobia", "acrophobia", Acrophobia.Toggle, Acrophobia.IsEnabled),
                 new("Fly cam", "flycam", Instance.ToggleFlyCam, Instance.FlycamEnabled),
                 new("Restock", "restock", Instance.RestockPlayer),
             };
@@ -237,6 +242,7 @@ namespace InfiniteTool
         private void Instance_BeforeDetach(object? sender, EventArgs e)
         {
             periodicActionsCts.Cancel();
+            this.Acrophobia.Dispose();
             Dispatcher.UIThread.Invoke(() =>
             {
                 this.HasProcess = false;

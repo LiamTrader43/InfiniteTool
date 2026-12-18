@@ -128,6 +128,25 @@ namespace InfiniteTool
         [ParamNames("ptrToVector3", "player")]
         public FunVoid<nint, nint> ObjectGetVelocity { get; set; }
 
+        // Acrophobia. Where an object's Havok motion is: physics handle in the object -> physics model table (image
+        // offset of its holder) -> the model's bodies -> Havok world (image offset of the world array). The velocity
+        // is read and written there directly; the engine's own setter locks the object and then the physics world,
+        // and calling it from outside the game thread can deadlock the game.
+        public nint ObjectPhysicsHandleOffset { get; set; }
+        public nint PhysicsModelTableHolder { get; set; }
+        public nint PhysicsWorlds { get; set; }
+
+        // Biped state in the player object: in the air, and crouched (byte offset + bit mask).
+        public nint BipedAirborneOffset { get; set; }
+        public nint BipedAirborneMask { get; set; }
+        public nint BipedCrouchOffset { get; set; }
+        public nint BipedCrouchMask { get; set; }
+
+        // The render camera: image offset of the pointer to the object holding it, and its offset in that object.
+        // The camera starts with position (0x00) and forward (0x0C).
+        public nint RenderCameraHolder { get; set; }
+        public nint RenderCameraOffset { get; set; }
+
         [ParamNames("player", "equipmentType")]
         public Fun<nint, int, int> Unit_GetEquipmentIndexByAbilityType { get; set; }
 
