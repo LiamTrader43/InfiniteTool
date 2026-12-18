@@ -20,6 +20,17 @@ namespace irtv
 	constexpr uint32_t MaxTextBytes = 0x200000;
 	constexpr uint32_t CategoryCount = 8;
 
+	// Category of BSP edge records: one flat convex face each, where the loaded BSPs stop (objects past it
+	// freeze). The footprint is the face in its local frame (local z = the outward normal), zMin = zMax = 0,
+	// and the index field holds a bit per footprint side to outline (side i runs from point i to i + 1, for
+	// sides 0..30; later sides are always outlined). Bit 31 (BspFaceUnloaded) marks a face of a BSP that isn't
+	// loaded: drawn in bspUnloadedColor for reference, left out of the grid and the distance readout.
+	constexpr uint32_t BspEdgeCategory = 7;
+	constexpr uint32_t BspFaceUnloaded = 0x80000000;
+	constexpr uint32_t BspOutlineSides = 31;
+	constexpr uint32_t BspOptionGrid = 1;            // grid fades in on edges near the camera
+	constexpr uint32_t BspOptionDistanceReadout = 2; // distance to the nearest edge at the top of the screen
+
 	enum class DllState : uint32_t
 	{
 		None = 0,
@@ -51,7 +62,9 @@ namespace irtv
 		uint32_t hookSequence;       // bumped whenever the hook entries change
 		uint32_t hookCount;          // HookEntry records at HooksOffset
 		uint32_t pulseChecked;       // pulse volumes the scripts are testing
-		uint32_t reservedIn[13];
+		uint32_t bspOptions;         // BspOption* bits
+		uint32_t bspUnloadedColor;   // colour of faces marked BspFaceUnloaded (same order as categoryColors)
+		uint32_t reservedIn[11];
 
 		// Written by the DLL.
 		uint32_t dllState;           // DllState

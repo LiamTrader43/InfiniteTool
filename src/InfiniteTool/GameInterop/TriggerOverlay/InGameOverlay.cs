@@ -34,7 +34,7 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 
 		private const int OffMagic = 0, OffVersion = 4, OffSequence = 8, OffEnabled = 12, OffCamera = 16, OffShowLabels = 24,
 			OffCategoryMask = 28, OffMaxDistance = 32, OffMaxLabels = 36, OffUnload = 40, OffVolumeCount = 44, OffFloatCount = 48,
-			OffTextBytes = 52, OffColors = 56, OffHookSequence = 88, OffHookCount = 92, OffPulseChecked = 96,
+			OffTextBytes = 52, OffColors = 56, OffHookSequence = 88, OffHookCount = 92, OffPulseChecked = 96, OffBspOptions = 100, OffBspUnloadedColor = 104,
 			OffDllState = 152, OffDllFrames = 156, OffDllWidth = 160, OffDllHeight = 164, OffDllMessage = 300,
 			OffDllHooksActive = 556, OffDllChecksSeen = 560, OffDllRecentChecks = 564;
 
@@ -185,8 +185,16 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 			Marshal.WriteInt32(_view, OffUnload, 1);
 		}
 
-		public void Configure(bool enabled, bool showLabels, uint categoryMask, float maxDistance, int maxLabels, IReadOnlyList<uint> colors)
+		[Flags]
+		public enum BspOptions : uint { None = 0, Grid = 1, DistanceReadout = 2 }
+
+		/// <summary>Set in a BSP face's index field: the BSP isn't loaded, the face is drawn for reference only.</summary>
+		public const uint BspFaceUnloaded = 0x8000_0000;
+
+		public void Configure(bool enabled, bool showLabels, uint categoryMask, float maxDistance, int maxLabels, IReadOnlyList<uint> colors, BspOptions bspOptions, uint unloadedBspColor)
 		{
+			Marshal.WriteInt32(_view, OffBspOptions, (int) bspOptions);
+			Marshal.WriteInt32(_view, OffBspUnloadedColor, unchecked((int) unloadedBspColor));
 			Marshal.WriteInt32(_view, OffShowLabels, showLabels ? 1 : 0);
 			Marshal.WriteInt32(_view, OffCategoryMask, unchecked((int) categoryMask));
 			Marshal.WriteInt32(_view, OffMaxDistance, BitConverter.SingleToInt32Bits(maxDistance));
@@ -211,10 +219,14 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 		/// <paramref name="scriptIndex"/> gives each volume the index scripts test it by (see
 		/// <see cref="ActiveVolumeList"/>), or <see cref="NoScriptIndex"/>.
 		/// </summary>
-		public void Publish(IEnumerable<LevelVolumes> levels, Func<LevelVolumes, TriggerVolume, uint> scriptIndex)
+		public void Publish(IEnumerable<LevelVolumes> levels, Func<LevelVolumes, TriggerVolume, uint> scriptIndex, IReadOnlyList<BspEdgeFace> bspFaces)
 		{
+			// BSP edge faces go in as flat volumes: footprint on the face's plane, zero height. Their index field
+			// carries which sides to outline instead of a script index, and whether the BSP is loaded (see
+			// SharedLayout.h).
 			List<(TriggerVolume Volume, uint ScriptIndex)> volumes = levels
 				.SelectMany(l => l.Volumes.Select(v => (v, scriptIndex(l, v))))
+				.Concat(bspFaces.Select(f => (FaceVolume(f), (f.OutlineMask & BspEdgeFace.AllSides) | (f.Loaded ? 0 : BspFaceUnloaded))))
 				.Take(MaxVolumes)
 				.ToList();
 			byte[] records = new byte[volumes.Count * RecordSize];
@@ -227,7 +239,7 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 				{
 					break;
 				}
-				byte[] label = Encoding.UTF8.GetBytes(v.LabelText);
+				byte[] label = v.Category == VolumeCategory.BspEdge ? Array.Empty<byte>() : Encoding.UTF8.GetBytes(v.LabelText);
 				int textOffset = (int) text.Length;
 				if (textOffset + label.Length <= MaxTextBytes)
 				{
@@ -275,6 +287,31 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 			Marshal.WriteInt32(_view, OffTextBytes, textBytes.Length);
 			Interlocked.MemoryBarrier();
 			Marshal.WriteInt32(_view, OffSequence, sequence + 2);
+		}
+
+		/// <summary>
+		/// A BSP edge face as a flat volume. Its frame is the face's plane (local z = the outward normal) with the
+		/// origin where the plane is nearest the world origin, so pieces on the same plane share a grid.
+		/// </summary>
+		private static TriggerVolume FaceVolume(BspEdgeFace face)
+		{
+			Vector3 n = Vector3.Normalize(face.Normal);
+			Vector3 u = Vector3.Normalize(Vector3.Cross(n, MathF.Abs(n.Z) < 0.9f ? Vector3.UnitZ : Vector3.UnitX));
+			Vector3 v = Vector3.Cross(n, u);
+			Vector3 origin = n * Vector3.Dot(n, face.Points[0]);
+			Vector3 centre = face.Points.Aggregate(Vector3.Zero, (sum, p) => sum + p) / face.Points.Length;
+			return new TriggerVolume
+			{
+				Category = VolumeCategory.BspEdge,
+				Index = face.Bsp,
+				Position = origin,
+				Rotation = new Matrix4x4(u.X, u.Y, u.Z, 0, v.X, v.Y, v.Z, 0, n.X, n.Y, n.Z, 0, 0, 0, 0, 1),
+				Footprint = face.Points.Select(p => new Vector2(Vector3.Dot(p - origin, u), Vector3.Dot(p - origin, v))).ToArray(),
+				ZMin = 0,
+				ZMax = 0,
+				Center = centre,
+				Radius = face.Points.Max(p => Vector3.Distance(p, centre)),
+			};
 		}
 
 		private void LoadLibraryInGame(string dllPath)

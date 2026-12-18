@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include "../imgui/imgui.h"
 
@@ -104,6 +105,149 @@ namespace irtv
 			{
 				dl->AddLine(pa, pb, color, thickness);
 			}
+		}
+
+		// BSP edges are in world units (about 3 m each); a Spartan is under one unit tall.
+		constexpr float GridSpacing = 0.5f;  // between grid lines
+		constexpr float GridRange = 6.0f;    // the grid shows within this distance of the camera
+		constexpr float FillRange = 12.0f;   // a face's fill gets stronger inside this distance
+
+		ImU32 WithAlpha(ImU32 color, float alpha)
+		{
+			int a = static_cast<int>(std::clamp(alpha, 0.0f, 1.0f) * 255.0f);
+			return (color & ~IM_COL32_A_MASK) | (static_cast<ImU32>(a) << IM_COL32_A_SHIFT);
+		}
+
+		// Fills a convex world-space polygon: clipped at the near plane, projected, then clipped to the screen.
+		void FillPolygon(ImDrawList* dl, const Camera& c, const std::vector<Vec3>& world, float width, float height, ImU32 color)
+		{
+			std::vector<Vec3> view, clipped;
+			view.reserve(world.size());
+			for (const Vec3& p : world)
+			{
+				view.push_back(ToView(c, p));
+			}
+			for (size_t i = 0; i < view.size(); i++)
+			{
+				const Vec3& a = view[i];
+				const Vec3& b = view[(i + 1) % view.size()];
+				bool aIn = a.z >= NearPlane, bIn = b.z >= NearPlane;
+				if (aIn)
+				{
+					clipped.push_back(a);
+				}
+				if (aIn != bIn)
+				{
+					clipped.push_back(a + (b - a) * ((NearPlane - a.z) / (b.z - a.z)));
+				}
+			}
+			if (clipped.size() < 3)
+			{
+				return;
+			}
+			std::vector<ImVec2> screen, next;
+			for (const Vec3& p : clipped)
+			{
+				screen.push_back(Project(c, p, width, height));
+			}
+			// Sutherland-Hodgman against a rectangle a little larger than the screen.
+			const float bounds[4] = { -50.0f, -50.0f, width + 50.0f, height + 50.0f };
+			for (int edge = 0; edge < 4 && screen.size() >= 3; edge++)
+			{
+				auto inside = [&](const ImVec2& p)
+				{
+					switch (edge)
+					{
+					case 0: return p.x >= bounds[0];
+					case 1: return p.y >= bounds[1];
+					case 2: return p.x <= bounds[2];
+					default: return p.y <= bounds[3];
+					}
+				};
+				auto cut = [&](const ImVec2& a, const ImVec2& b)
+				{
+					float t = (edge % 2 == 0)
+						? ((edge == 0 ? bounds[0] : bounds[2]) - a.x) / (b.x - a.x)
+						: ((edge == 1 ? bounds[1] : bounds[3]) - a.y) / (b.y - a.y);
+					return ImVec2(a.x + ((b.x - a.x) * t), a.y + ((b.y - a.y) * t));
+				};
+				next.clear();
+				for (size_t i = 0; i < screen.size(); i++)
+				{
+					const ImVec2& a = screen[i];
+					const ImVec2& b = screen[(i + 1) % screen.size()];
+					bool aIn = inside(a), bIn = inside(b);
+					if (aIn)
+					{
+						next.push_back(a);
+					}
+					if (aIn != bIn)
+					{
+						next.push_back(cut(a, b));
+					}
+				}
+				screen.swap(next);
+			}
+			if (screen.size() < 3)
+			{
+				return;
+			}
+			// ImGui's anti-aliased fill wants clockwise points (positive area with y down).
+			float area = 0;
+			for (size_t i = 0; i < screen.size(); i++)
+			{
+				const ImVec2& a = screen[i];
+				const ImVec2& b = screen[(i + 1) % screen.size()];
+				area += (a.x * b.y) - (b.x * a.y);
+			}
+			if (area < 0)
+			{
+				std::reverse(screen.begin(), screen.end());
+			}
+			dl->AddConvexPolyFilled(screen.data(), static_cast<int>(screen.size()), color);
+		}
+
+		// Cyrus-Beck: clips the 2-D segment a..b to a convex polygon (x, y pairs). False if nothing is left.
+		bool ClipToPolygon(float& ax, float& ay, float& bx, float& by, const std::vector<float>& polygon, float orientation)
+		{
+			size_t n = polygon.size() / 2;
+			float t0 = 0, t1 = 1, dx = bx - ax, dy = by - ay;
+			for (size_t i = 0; i < n; i++)
+			{
+				float px = polygon[i * 2], py = polygon[(i * 2) + 1];
+				float qx = polygon[((i + 1) % n) * 2], qy = polygon[(((i + 1) % n) * 2) + 1];
+				// Inward normal of side p..q for a polygon with the given winding.
+				float nx = -(qy - py) * orientation, ny = (qx - px) * orientation;
+				float denominator = (nx * dx) + (ny * dy);
+				float numerator = (nx * (ax - px)) + (ny * (ay - py));
+				if (std::fabs(denominator) < 1e-9f)
+				{
+					if (numerator < 0)
+					{
+						return false;
+					}
+					continue;
+				}
+				float t = -numerator / denominator;
+				if (denominator > 0)
+				{
+					t0 = std::max(t0, t);
+				}
+				else
+				{
+					t1 = std::min(t1, t);
+				}
+				if (t0 > t1)
+				{
+					return false;
+				}
+			}
+			float sx = ax, sy = ay;
+			ax = sx + (dx * t0);
+			ay = sy + (dy * t0);
+			bx = sx + (dx * t1);
+			by = sy + (dy * t1);
+			return true;
 		}
 	}
 
@@ -256,6 +400,118 @@ namespace irtv
 		return inside;
 	}
 
+	float Overlay::FaceDistance(const Volume& v, const Vec3& point, bool& past) const
+	{
+		Vec3 d = point - v.position;
+		float x = Dot(d, { v.rotation[0], v.rotation[1], v.rotation[2] });
+		float y = Dot(d, { v.rotation[3], v.rotation[4], v.rotation[5] });
+		float z = Dot(d, { v.rotation[6], v.rotation[7], v.rotation[8] });
+		bool inside = false;
+		float edge2 = 3.4e38f;
+		size_t n = v.footprint.size() / 2;
+		for (size_t i = 0, j = n - 1; i < n; j = i++)
+		{
+			float ax = v.footprint[i * 2], ay = v.footprint[(i * 2) + 1];
+			float bx = v.footprint[j * 2], by = v.footprint[(j * 2) + 1];
+			if ((ay > y) != (by > y) && x < ((bx - ax) * (y - ay) / (by - ay)) + ax)
+			{
+				inside = !inside;
+			}
+			float ex = bx - ax, ey = by - ay, length2 = (ex * ex) + (ey * ey);
+			float t = length2 > 0 ? std::clamp((((x - ax) * ex) + ((y - ay) * ey)) / length2, 0.0f, 1.0f) : 0.0f;
+			float cx = ax + (ex * t) - x, cy = ay + (ey * t) - y;
+			edge2 = std::min(edge2, (cx * cx) + (cy * cy));
+		}
+		past = inside && z > 0;
+		return inside ? std::fabs(z) : std::sqrt(edge2 + (z * z));
+	}
+
+	void Overlay::DrawFace(ImDrawList* dl, float width, float height, const Camera& c, const Volume& v, float distance, uint32_t options)
+	{
+		// A BSP that isn't loaded is only an outline for reference: its own colour, faint, no grid.
+		const bool unloaded = (v.index & BspFaceUnloaded) != 0;
+		ImU32 color = (unloaded ? m_shared->bspUnloadedColor : m_shared->categoryColors[BspEdgeCategory]) | IM_COL32_A_MASK;
+		float closeness = unloaded ? 0.0f : std::clamp(1.0f - (distance / FillRange), 0.0f, 1.0f);
+		FillPolygon(dl, c, v.bottom, width, height, WithAlpha(color, unloaded ? 0.06f : 0.10f + (0.22f * closeness)));
+
+		uint32_t outline = v.index; // bit per side: real edges, not seams with a neighbouring piece
+		float thickness = 1.5f + (1.5f * closeness);
+		size_t n = v.bottom.size();
+		for (size_t i = 0; i < n; i++)
+		{
+			if (i >= BspOutlineSides || (outline & (1u << i)) != 0)
+			{
+				DrawEdge(dl, c, v.bottom[i], v.bottom[(i + 1) % n], width, height, unloaded ? WithAlpha(color, 0.7f) : color, thickness);
+			}
+		}
+
+		if (unloaded || (options & BspOptionGrid) == 0 || distance > GridRange)
+		{
+			return;
+		}
+		// Grid lines on the face's plane around the point nearest the camera, fading out with distance.
+		Vec3 ax{ v.rotation[0], v.rotation[1], v.rotation[2] };
+		Vec3 ay{ v.rotation[3], v.rotation[4], v.rotation[5] };
+		Vec3 d = c.position - v.position;
+		float cx = Dot(d, ax), cy = Dot(d, ay), cz = Dot(d, { v.rotation[6], v.rotation[7], v.rotation[8] });
+		float reach2 = (GridRange * GridRange) - (cz * cz);
+		if (reach2 <= 0)
+		{
+			return;
+		}
+		float reach = std::sqrt(reach2);
+		float area = 0;
+		size_t corners = v.footprint.size() / 2;
+		for (size_t i = 0; i < corners; i++)
+		{
+			size_t j = (i + 1) % corners;
+			area += (v.footprint[i * 2] * v.footprint[(j * 2) + 1]) - (v.footprint[j * 2] * v.footprint[(i * 2) + 1]);
+		}
+		float orientation = area >= 0 ? 1.0f : -1.0f;
+		auto toWorld = [&](float x, float y) { return v.position + (ax * x) + (ay * y); };
+		for (int axis = 0; axis < 2; axis++)
+		{
+			float along = axis == 0 ? cx : cy, across = axis == 0 ? cy : cx;
+			int first = static_cast<int>(std::floor((along - reach) / GridSpacing));
+			int last = static_cast<int>(std::ceil((along + reach) / GridSpacing));
+			for (int k = first; k <= last; k++)
+			{
+				float line = k * GridSpacing;
+				float half = reach2 - ((line - along) * (line - along));
+				if (half <= 0)
+				{
+					continue;
+				}
+				half = std::sqrt(half);
+				float x0 = line, y0 = across - half, x1 = line, y1 = across + half;
+				if (axis == 1)
+				{
+					std::swap(x0, y0);
+					std::swap(x1, y1);
+				}
+				if (!ClipToPolygon(x0, y0, x1, y1, v.footprint, orientation))
+				{
+					continue;
+				}
+				// Short pieces so each fades with its own distance from the camera.
+				float length = std::sqrt(((x1 - x0) * (x1 - x0)) + ((y1 - y0) * (y1 - y0)));
+				int steps = std::max(1, static_cast<int>(std::ceil(length / GridSpacing)));
+				for (int s = 0; s < steps; s++)
+				{
+					float t0 = static_cast<float>(s) / steps, t1 = static_cast<float>(s + 1) / steps;
+					float px0 = x0 + ((x1 - x0) * t0), py0 = y0 + ((y1 - y0) * t0);
+					float px1 = x0 + ((x1 - x0) * t1), py1 = y0 + ((y1 - y0) * t1);
+					float mx = ((px0 + px1) / 2) - cx, my = ((py0 + py1) / 2) - cy;
+					float fade = 1.0f - (std::sqrt((mx * mx) + (my * my) + (cz * cz)) / GridRange);
+					if (fade > 0)
+					{
+						DrawEdge(dl, c, toWorld(px0, py0), toWorld(px1, py1), width, height, WithAlpha(color, 0.85f * fade), 1.2f);
+					}
+				}
+			}
+		}
+	}
+
 	void Overlay::Draw(ImDrawList* dl, float width, float height, const Camera& c)
 	{
 		const uint32_t mask = m_shared->categoryMask;
@@ -276,11 +532,29 @@ namespace irtv
 		};
 		std::vector<LabelCandidate> candidates;
 		uint32_t insideCount = 0;
+		const uint32_t bspOptions = m_shared->bspOptions;
+		float nearestEdge = 3.4e38f;
+		bool pastNearestEdge = false;
 
 		for (const Volume& v : m_volumes)
 		{
 			if ((mask & (1u << v.category)) == 0)
 			{
+				continue;
+			}
+			if (v.category == BspEdgeCategory)
+			{
+				bool past = false;
+				float edgeDistance = FaceDistance(v, c.position, past);
+				if (edgeDistance < nearestEdge && (v.index & BspFaceUnloaded) == 0)
+				{
+					nearestEdge = edgeDistance;
+					pastNearestEdge = past;
+				}
+				if (edgeDistance <= maxDistance)
+				{
+					DrawFace(dl, width, height, c, v, edgeDistance, bspOptions);
+				}
 				continue;
 			}
 			float distance = Length(v.center - c.position);
@@ -355,6 +629,29 @@ namespace irtv
 			drawn.push_back(box);
 			dl->AddRectFilled(ImVec2(box.x, box.y), ImVec2(box.z, box.w), IM_COL32(0, 0, 0, 150), 2.0f);
 			dl->AddText(ImVec2(box.x + 3, box.y + 1), m_shared->categoryColors[v.category] | IM_COL32_A_MASK, begin, end);
+		}
+
+		// How far the camera is from the nearest BSP edge (all of them, not just those in draw distance).
+		if ((bspOptions & BspOptionDistanceReadout) != 0 && nearestEdge < 3.0e38f)
+		{
+			char text[96];
+			ImU32 textColor;
+			if (pastNearestEdge)
+			{
+				snprintf(text, sizeof(text), "Past the BSP edge by %.1f", nearestEdge);
+				textColor = IM_COL32(255, 70, 70, 255);
+			}
+			else
+			{
+				snprintf(text, sizeof(text), "BSP edge: %.1f", nearestEdge);
+				textColor = nearestEdge < 1.0f ? IM_COL32(255, 70, 70, 255) : nearestEdge < 5.0f ? IM_COL32(255, 220, 60, 255) : IM_COL32(235, 235, 235, 255);
+			}
+			ImFont* font = ImGui::GetFont();
+			float size = ImGui::GetFontSize() * 1.4f;
+			ImVec2 extent = font->CalcTextSizeA(size, 1e9f, 0.0f, text);
+			ImVec2 at((width - extent.x) / 2, 12.0f);
+			dl->AddRectFilled(ImVec2(at.x - 8, at.y - 4), ImVec2(at.x + extent.x + 8, at.y + extent.y + 4), IM_COL32(0, 0, 0, 160), 4.0f);
+			dl->AddText(font, size, at, textColor, text);
 		}
 	}
 }

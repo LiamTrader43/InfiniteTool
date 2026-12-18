@@ -213,6 +213,7 @@ namespace InfiniteTool
                 new("Suppress CPs", "toggleCheckpointSuppression", Instance.ToggleCheckpointSuppression, Instance.CheckpointsSuppressed),
                 new("Show Coords", "pancam", Instance.ToggleCoords, Instance.CoordsOn),
                 new ActionItem("Trigger Overlay", "triggerOverlay", TriggerOverlay.Toggle, () => TriggerOverlay.Enabled).WithGuard(c => c.HasProcess),
+                new ActionItem("BSP Edge Overlay", "bspEdgeOverlay", TriggerOverlay.ToggleBspEdges, () => TriggerOverlay.BspEdgesEnabled).WithGuard(c => c.HasProcess),
 
                 new("Refresh Equipment", "refreshEquipment", () => Persistence.RefreshEquipment()),
                 new("Reload Map", "mapReset", async () => {using (var l = await Instance.StartExclusiveOperation()) Instance.Engine.map_reset(); }),

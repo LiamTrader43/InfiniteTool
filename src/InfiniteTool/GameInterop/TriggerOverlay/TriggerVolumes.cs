@@ -6,7 +6,7 @@ using System.Numerics;
 namespace InfiniteTool.GameInterop.TriggerOverlay
 {
 	/// <summary>What a volume is for, which decides its colour and filter.</summary>
-	public enum VolumeCategory { Checkpoint, Script, Teleport, Kill, ZoneSet, Location, Other }
+	public enum VolumeCategory { Checkpoint, Script, Teleport, Kill, ZoneSet, Location, Other, BspEdge }
 
 	/// <summary>One trigger volume from the loaded level's levl tag, in world space.</summary>
 	public sealed class TriggerVolume

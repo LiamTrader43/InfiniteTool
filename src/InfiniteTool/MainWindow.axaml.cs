@@ -1,9 +1,12 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using InfiniteTool.GameInterop.TriggerOverlay;
 using InfiniteTool.Keybinds;
 using Microsoft.Extensions.Logging;
 using PropertyChanged;
@@ -105,6 +108,35 @@ namespace InfiniteTool
         {
             var about = new About();
             about.Show();
+        }
+
+        // Lists the level's BSPs under the two fixed options each time the "Show BSPs" menu opens.
+        private void bspPicker_SubmenuOpened(object? sender, RoutedEventArgs e)
+        {
+            if (sender is not MenuItem picker || !ReferenceEquals(e.Source, picker))
+                return;
+
+            const string listed = "bsp";
+            foreach (var old in picker.Items.OfType<Control>().Where(c => Equals(c.Tag, listed)).ToList())
+                picker.Items.Remove(old);
+
+            var overlay = this.Game.TriggerOverlay;
+            var choices = overlay.BspChoices;
+            if (choices.Count == 0)
+            {
+                picker.Items.Add(new MenuItem { Header = "No BSPs yet (turn on BSP Edge Overlay in a level)", IsEnabled = false, Tag = listed });
+                return;
+            }
+
+            foreach (var choice in choices)
+            {
+                var check = new CheckBox { IsHitTestVisible = false };
+                check.Bind(ToggleButton.IsCheckedProperty, new Binding(nameof(BspChoice.IsChecked)) { Source = choice, Mode = BindingMode.OneWay });
+                var item = new MenuItem { Tag = listed, StaysOpenOnClick = true, Icon = check };
+                item.Bind(MenuItem.HeaderProperty, new Binding(nameof(BspChoice.Label)) { Source = choice, Mode = BindingMode.OneWay });
+                item.Click += (_, _) => overlay.ToggleBsp(choice);
+                picker.Items.Add(item);
+            }
         }
 
         private void openLogLocation_Click(object sender, RoutedEventArgs e)
