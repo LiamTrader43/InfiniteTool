@@ -51,6 +51,11 @@ namespace irtv
 
 		bool Contains(const Volume& volume, const Vec3& point) const;
 
+		/// Distance from point to a BSP edge face; past is true when the point is beyond the face (outside the BSPs).
+		float FaceDistance(const Volume& face, const Vec3& point, bool& past) const;
+
+		void DrawFace(ImDrawList* drawList, float width, float height, const Camera& camera, const Volume& face, float distance, uint32_t options);
+
 		SharedHeader* m_shared;
 		const uint8_t* m_base;
 		uint32_t m_sequence = 0xFFFFFFFF;

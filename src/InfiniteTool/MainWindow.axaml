@@ -52,8 +52,36 @@
 				<MenuItem Header="Import Infinite Credentials" Command="{Binding ImportInfiniteCreds}" ToolTip.Tip="Loads a previously exported set of credentials into the Windows credential store"></MenuItem>
 				<MenuItem Header="!! Delete Infinite Credentials !!" Command="{Binding ClearInfiniteCreds}" ToolTip.Tip="Useful if you can't sign into the game. If you're downpatched, you'll have to log in with current patch again"></MenuItem>
 			</MenuItem>
-			<MenuItem Header="Trigger Overlay" ToolTip.Tip="Options for the Trigger Overlay toggle on the Actions tab, which draws the level's trigger volumes inside the game">
+			<MenuItem Header="Overlay" ToolTip.Tip="Options for the Trigger Overlay and BSP Edge Overlay toggles on the Actions tab, which draw inside the game">
 				<MenuItem Header="{Binding TriggerOverlay.Status}" IsEnabled="False"/>
+				<Separator/>
+				<MenuItem Header="BSP Edges">
+					<MenuItem Header="Grid Near Edges" Command="{Binding TriggerOverlay.ToggleBspGrid}" StaysOpenOnClick="True" ToolTip.Tip="A grid fades in on a BSP edge as you get close to it">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.BspGrid, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem Header="Distance Readout" Command="{Binding TriggerOverlay.ToggleBspDistanceReadout}" StaysOpenOnClick="True" ToolTip.Tip="Shows how far the camera is from the nearest BSP edge at the top of the screen">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.BspDistanceReadout, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<Separator/>
+					<!-- The level's BSPs are added below the separator each time this opens (MainWindow.axaml.cs). -->
+					<MenuItem Header="Show BSPs" SubmenuOpened="bspPicker_SubmenuOpened" ToolTip.Tip="Which BSPs to draw. Loaded BSPs show where you'd freeze (yellow); BSPs that aren't loaded show their whole outline (purple), once the tool has seen them loaded">
+						<MenuItem Header="{Binding TriggerOverlay.CurrentBspText}" Command="{Binding TriggerOverlay.ShowCurrentBsp}" StaysOpenOnClick="True" ToolTip.Tip="Just the loaded BSP you're standing in (the last one you were in, if you're past every edge)">
+							<MenuItem.Icon>
+								<CheckBox IsChecked="{Binding TriggerOverlay.ShowingCurrentBsp, Mode=OneWay}" IsHitTestVisible="False"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<MenuItem Header="All BSPs" Command="{Binding TriggerOverlay.ShowAllBsps}" StaysOpenOnClick="True" ToolTip.Tip="Every loaded BSP, plus the outlines of ones that aren't loaded right now">
+							<MenuItem.Icon>
+								<CheckBox IsChecked="{Binding TriggerOverlay.ShowingAllBsps, Mode=OneWay}" IsHitTestVisible="False"/>
+							</MenuItem.Icon>
+						</MenuItem>
+						<Separator/>
+					</MenuItem>
+				</MenuItem>
 				<Separator/>
 				<MenuItem Header="Show Names" Command="{Binding TriggerOverlay.ToggleShowNames}" StaysOpenOnClick="True">
 					<MenuItem.Icon>
