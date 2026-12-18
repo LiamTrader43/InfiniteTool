@@ -91,5 +91,10 @@
   "game_difficulty": "0x028b4c14", // no worky
 
   "composer_debug_cinematic_skip": "0x028d00c4",
-  "Unit_GetEquipmentIndexByAbilityType": "0x02b14f7c"
+  "Unit_GetEquipmentIndexByAbilityType": "0x02b14f7c",
+
+  // freeze barrier removal: [this]+8 = active levl tag, structure bsp location records (0x6A0 each)
+  "LevelTagHolder": "0x47195C8",
+  "BspRecordArray": "0x4475778",
+  "BspRecordSize": "0x6A0"
 }

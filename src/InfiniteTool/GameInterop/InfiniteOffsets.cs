@@ -217,6 +217,12 @@ namespace InfiniteTool
         public FunVoid composer_debug_cinematic_skip { get; set; }
 
         public nint MainMenuScenarioName { get; set; }
+
+        // freeze barrier removal: [LevelTagHolder]+8 = active levl tag data,
+        // [BspRecordArray] = per-BSP runtime records, BspRecordSize bytes each, indexed by structure bsp index
+        public nint LevelTagHolder { get; set; }
+        public nint BspRecordArray { get; set; }
+        public nint BspRecordSize { get; set; }
     }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 }

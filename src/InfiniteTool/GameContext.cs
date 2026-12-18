@@ -221,6 +221,7 @@ namespace InfiniteTool
                 new("Suspend AI","aiSuspend", Instance.ToggleAi, Instance.AiDisabled),
                 new("Nuke All AI","aiNuke", Instance.NukeAi),
                 new("Toggle Invuln","invuln", Instance.ToggleInvuln, Instance.PlayerIsInvulnerable),
+                new("No Freeze Barriers", "noFreezeBarriers", Instance.ToggleFreezeBarriers, Instance.FreezeBarriersRemoved),
 
                 new("No clip", "noclip", Instance.TogglePlayerNoClip, Instance.PlayerNoClip),
                 new("Fly cam", "flycam", Instance.ToggleFlyCam, Instance.FlycamEnabled),
@@ -318,6 +319,8 @@ namespace InfiniteTool
                         lastRefreshTime = nint.MaxValue;
                         continue;
                     }
+
+                    this.Instance.MaintainFreezeBarriers();
 
                     var player = this.Instance.Engine.player_get(0);
 

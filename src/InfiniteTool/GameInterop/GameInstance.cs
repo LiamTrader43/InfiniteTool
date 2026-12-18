@@ -68,11 +68,14 @@ namespace InfiniteTool.GameInterop
         public event EventHandler<EventArgs>? OnAttach;
         public event EventHandler<EventArgs>? BeforeDetach;
 
+        private readonly FreezeBarrierRemover freezeBarriers;
+
         public GameInstance(IOffsetProvider offsetProvider, ILogger<GameInstance> logger)
         {
             this.offsetProvider = offsetProvider;
             this.logger = logger;
             this.RemoteProcess = new RpcRemoteProcess();
+            this.freezeBarriers = new FreezeBarrierRemover(logger);
         }
 
         public bool ProbablyIsInGame()
@@ -212,6 +215,24 @@ namespace InfiniteTool.GameInterop
                 ShowMessage($" Invuln [{(invuln == 1 ? "ON" : "OFF")}]");
             });
         }
+
+        internal async Task ToggleFreezeBarriers()
+        {
+            if (!FreezeBarrierRemover.IsSupported(this.offsets))
+            {
+                await Operation("No Freeze Barriers isn't supported on this build", () => { });
+                return;
+            }
+
+            var enable = !this.freezeBarriers.Enabled;
+            await Operation($"No Freeze Barriers [{(enable ? "ON" : "OFF")}]",
+                () => this.freezeBarriers.SetEnabled(enable, this.ProcessId, this.offsets));
+        }
+
+        internal bool FreezeBarriersRemoved() => this.freezeBarriers.Enabled;
+
+        // keeps the catch-all BSP current as zones stream BSPs in and out, called from the periodic loop
+        internal void MaintainFreezeBarriers() => this.freezeBarriers.Tick(this.ProcessId, this.offsets);
 
         internal bool PlayerIsInvulnerable()
         {
@@ -615,6 +636,7 @@ namespace InfiniteTool.GameInterop
         {
             this.BeforeDetach?.Invoke(this, new EventArgs());
             logger.LogInformation("Detaching from process {PID}", this.ProcessId);
+            this.freezeBarriers.SetEnabled(false, 0, this.offsets); // the process is gone, just forget what was applied
             this.ProcessId = 0;
             this.RevertFlagOffset = 0;
             this.CheckpointFlagAddress = 0;
@@ -877,6 +899,8 @@ namespace InfiniteTool.GameInterop
                 if (disposing)
                 {
                     this.watchCts.Cancel();
+                    this.freezeBarriers.Release(this.ProcessId, this.offsets); // put the level data back if the game is still running
+                    this.freezeBarriers.Dispose();
                     this.allocator?.Dispose();
                     this.RemoteProcess.EjectMombasa();
                     this.RemoteProcess?.Dispose();
