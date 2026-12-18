@@ -21,6 +21,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- Trigger overlay DLL that draws inside the game (build ..\TriggerOverlay\IRTVOverlay.vcxproj first); copied next to the exe. -->
+		<None Include="..\TriggerOverlay\bin\Release\IRTVOverlay.dll" Condition="Exists('..\TriggerOverlay\bin\Release\IRTVOverlay.dll')">
+			<Link>IRTVOverlay.dll</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup>
 		<PackageReference Include="Avalonia.Controls.DataGrid" Version="11.0.10" />
 		<PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.0.10" />
 		<PackageReference Include="Avalonia.Controls.TreeDataGrid" Version="11.0.10" />
