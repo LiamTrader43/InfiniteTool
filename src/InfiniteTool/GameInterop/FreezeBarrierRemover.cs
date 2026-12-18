@@ -21,9 +21,10 @@ namespace InfiniteTool.GameInterop
     // under us can only make a read fail, never fault inside the game.
     internal sealed class FreezeBarrierRemover : IDisposable
     {
-        // levl tag: "structure bsps" block (pointer +0, count +0x10), 0xF0-byte entries, flags u16 at +0x40
-        private const int LevelBspBlock = 0x80C;
-        private const int LevelBspEntrySize = 0xF0;
+        // levl tag: "structure bsps" block (pointer +0, count +0x10), flags u16 at +0x40 of each entry.
+        // Block offset and entry size are per build (speedrun 0x80C / 0xF0, current patch 0x7AC / 0xDC).
+        private const int DefaultLevelBspBlock = 0x80C;
+        private const int DefaultLevelBspEntrySize = 0xF0;
         private const int LevelBspFlags = 0x40;
         private const ushort HlodBspFlag = 0x40;
 
@@ -228,8 +229,9 @@ namespace InfiniteTool.GameInterop
             level = Read<nint>(p, holder + 8);
             if (level == 0) return false;
 
-            table = Read<nint>(p, level + LevelBspBlock);
-            count = Read<int>(p, level + LevelBspBlock + 0x10);
+            var block = offsets.LevelBspBlockOffset != 0 ? offsets.LevelBspBlockOffset : DefaultLevelBspBlock;
+            table = Read<nint>(p, level + block);
+            count = Read<int>(p, level + block + 0x10);
             records = Read<nint>(p, baseOffset + offsets.BspRecordArray);
 
             return table != 0 && records != 0 && count > 0 && count < 1024;
@@ -245,7 +247,8 @@ namespace InfiniteTool.GameInterop
                 if (Read<nint>(p, RecordAddress(offsets, records, i) + RecordTagData) == 0)
                     continue;
 
-                var flags = Read<ushort>(p, table + i * LevelBspEntrySize + LevelBspFlags);
+                var entrySize = offsets.LevelBspEntrySize != 0 ? offsets.LevelBspEntrySize : DefaultLevelBspEntrySize;
+                var flags = Read<ushort>(p, table + i * entrySize + LevelBspFlags);
                 if ((flags & HlodBspFlag) != 0)
                     continue;
 
