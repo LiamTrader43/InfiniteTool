@@ -87,5 +87,16 @@
   "BspRecordArray": "0x41E9258",
   "BspRecordSize": "0x6A0",
   "LevelBspBlockOffset": "0x7AC",
-  "LevelBspEntrySize": "0xDC"
+  "LevelBspEntrySize": "0xDC",
+
+  // Acrophobia: Havok motion chain, biped state bits, render camera
+  "ObjectPhysicsHandleOffset": "0x2c0",
+  "PhysicsModelTableHolder": "0x42cb230",
+  "PhysicsWorlds": "0x47a7648",
+  "BipedAirborneOffset": "0x900",
+  "BipedAirborneMask": "0x2",
+  "BipedCrouchOffset": "0x8d6",
+  "BipedCrouchMask": "0x80",
+  "RenderCameraHolder": "0x3f108b8",
+  "RenderCameraOffset": "0x198fc"
 }

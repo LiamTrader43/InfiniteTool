@@ -139,6 +139,9 @@ namespace InfiniteTool
 
         public ObservableCollection<ActionItem> Hacks { get; set; }
 
+        /// <summary>Custom Acrophobia skull: re-press jump in the air to fly where you aim, crouch in the air to hover.</summary>
+        public Acrophobia Acrophobia { get; }
+
         /// <summary>Draws the loaded level's trigger volumes inside the game (Trigger Overlay toggle and menu).</summary>
         public TriggerOverlayService TriggerOverlay { get; }
 
@@ -169,6 +172,7 @@ namespace InfiniteTool
             this.Instance = instance;
             this.Persistence = progression;
             this.logger = logger;
+            this.Acrophobia = new Acrophobia(instance, logger);
             this.TriggerOverlay = new TriggerOverlayService(message => logger.LogInformation("{Message}", message));
 
             var tags = Tags.LoadTags();
@@ -231,6 +235,7 @@ namespace InfiniteTool
                 new("No Freeze Barriers", "noFreezeBarriers", Instance.ToggleFreezeBarriers, Instance.FreezeBarriersRemoved),
 
                 new("No clip", "noclip", Instance.TogglePlayerNoClip, Instance.PlayerNoClip),
+                new("Acrophobia", "acrophobia", Acrophobia.Toggle, Acrophobia.IsEnabled),
                 new("Fly cam", "flycam", Instance.ToggleFlyCam, Instance.FlycamEnabled),
                 new("Restock", "restock", Instance.RestockPlayer),
             };
@@ -245,6 +250,7 @@ namespace InfiniteTool
         private void Instance_BeforeDetach(object? sender, EventArgs e)
         {
             periodicActionsCts.Cancel();
+            this.Acrophobia.Dispose();
             TriggerOverlay.Detach();
             Dispatcher.UIThread.Invoke(() =>
             {

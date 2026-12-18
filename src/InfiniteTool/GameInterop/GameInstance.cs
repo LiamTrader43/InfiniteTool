@@ -1104,6 +1104,22 @@ namespace InfiniteTool.GameInterop
         }
 
         // current patch inlines the game time accessor, so resolve it the same way the engine does
+        // ---- Acrophobia support ----
+
+        internal InfiniteOffsets AcrophobiaOffsets => this.offsets;
+
+        internal bool SupportsAcrophobia => this.offsets.ObjectPhysicsHandleOffset != 0 && this.offsets.PhysicsModelTableHolder != 0
+            && this.offsets.PhysicsWorlds != 0 && this.offsets.BipedAirborneOffset != 0 && this.offsets.RenderCameraHolder != 0;
+
+        /// <summary>The player's biped object, or 0 when there isn't one (loading, dead).</summary>
+        internal nint GetPlayerObject()
+        {
+            var player = (int)Engine.player_get(0);
+            return player == -1 ? 0 : Engine.ResolveObjectPointer(player);
+        }
+
+        internal nint GetGameTimeGlobals() => GetGameTimeGlobalsAddress();
+
         private nint GetGameTimeGlobalsAddress()
         {
             if (this.offsets.GameTimeGlobalsResolverImport != 0)
