@@ -34,6 +34,8 @@ namespace InfiniteTool
             this.DataContext = context;
             this.logger = logger;
             this.Loaded += MainWindow_Loaded;
+            // Take the trigger overlay back out of the game when the tool closes.
+            this.Closed += (_, _) => this.Game.TriggerOverlay.Dispose();
 
             this.PointerMoved += InputElement_OnPointerMoved;
             this.PointerPressed += InputElement_OnPointerPressed;

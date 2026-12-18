@@ -11,6 +11,7 @@ using InfiniteTool.Extensions;
 using InfiniteTool.Formats;
 using InfiniteTool.GameInterop;
 using InfiniteTool.GameInterop.Internal;
+using InfiniteTool.GameInterop.TriggerOverlay;
 using InfiniteTool.Keybinds;
 using Microsoft.Extensions.Logging;
 using PropertyChanged;
@@ -138,6 +139,9 @@ namespace InfiniteTool
 
         public ObservableCollection<ActionItem> Hacks { get; set; }
 
+        /// <summary>Draws the loaded level's trigger volumes inside the game (Trigger Overlay toggle and menu).</summary>
+        public TriggerOverlayService TriggerOverlay { get; }
+
         public string PlayerVelocity { get; set; }
 
         public bool ProbablyInGame { get; set; }
@@ -165,6 +169,7 @@ namespace InfiniteTool
             this.Instance = instance;
             this.Persistence = progression;
             this.logger = logger;
+            this.TriggerOverlay = new TriggerOverlayService(message => logger.LogInformation("{Message}", message));
 
             var tags = Tags.LoadTags();
             this.Weapons = new ObservableCollection<TagInfo>(tags.Weapons);
@@ -207,6 +212,7 @@ namespace InfiniteTool
                 new ActionItem("Skip Cutscene", "cutsceneSkip", Instance.ForceSkipCutscene).WithGuard(c => c.InCutscene),
                 new("Suppress CPs", "toggleCheckpointSuppression", Instance.ToggleCheckpointSuppression, Instance.CheckpointsSuppressed),
                 new("Show Coords", "pancam", Instance.ToggleCoords, Instance.CoordsOn),
+                new ActionItem("Trigger Overlay", "triggerOverlay", TriggerOverlay.Toggle, () => TriggerOverlay.Enabled).WithGuard(c => c.HasProcess),
 
                 new("Refresh Equipment", "refreshEquipment", () => Persistence.RefreshEquipment()),
                 new("Reload Map", "mapReset", async () => {using (var l = await Instance.StartExclusiveOperation()) Instance.Engine.map_reset(); }),
@@ -238,6 +244,7 @@ namespace InfiniteTool
         private void Instance_BeforeDetach(object? sender, EventArgs e)
         {
             periodicActionsCts.Cancel();
+            TriggerOverlay.Detach();
             Dispatcher.UIThread.Invoke(() =>
             {
                 this.HasProcess = false;
@@ -246,6 +253,11 @@ namespace InfiniteTool
 
         private void Instance_OnAttach(object? sender, EventArgs e)
         {
+            if (Instance.RemoteProcess.Process is { } process)
+            {
+                TriggerOverlay.Attach(process, Instance.RemoteProcess.GetBaseOffset(), Instance.GetGameVersion(process));
+            }
+
             Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 this.HasProcess = true;

@@ -52,6 +52,69 @@
 				<MenuItem Header="Import Infinite Credentials" Command="{Binding ImportInfiniteCreds}" ToolTip.Tip="Loads a previously exported set of credentials into the Windows credential store"></MenuItem>
 				<MenuItem Header="!! Delete Infinite Credentials !!" Command="{Binding ClearInfiniteCreds}" ToolTip.Tip="Useful if you can't sign into the game. If you're downpatched, you'll have to log in with current patch again"></MenuItem>
 			</MenuItem>
+			<MenuItem Header="Trigger Overlay" ToolTip.Tip="Options for the Trigger Overlay toggle on the Actions tab, which draws the level's trigger volumes inside the game">
+				<MenuItem Header="{Binding TriggerOverlay.Status}" IsEnabled="False"/>
+				<Separator/>
+				<MenuItem Header="Show Names" Command="{Binding TriggerOverlay.ToggleShowNames}" StaysOpenOnClick="True">
+					<MenuItem.Icon>
+						<CheckBox IsChecked="{Binding TriggerOverlay.ShowNames, Mode=OneWay}" IsHitTestVisible="False"/>
+					</MenuItem.Icon>
+				</MenuItem>
+				<MenuItem Header="Pulse Volumes Being Checked" Command="{Binding TriggerOverlay.TogglePulseChecked}" StaysOpenOnClick="True" ToolTip.Tip="Volumes the mission scripts are testing for the player right now pulse slightly">
+					<MenuItem.Icon>
+						<CheckBox IsChecked="{Binding TriggerOverlay.PulseChecked, Mode=OneWay}" IsHitTestVisible="False"/>
+					</MenuItem.Icon>
+				</MenuItem>
+				<MenuItem Header="Hide Open World in Dungeons" Command="{Binding TriggerOverlay.ToggleOnlyActiveLevel}" StaysOpenOnClick="True" ToolTip.Tip="Draw only the level the game is running. In a dungeon the open world is often preloaded for the exit; its volumes don't apply there">
+					<MenuItem.Icon>
+						<CheckBox IsChecked="{Binding TriggerOverlay.OnlyActiveLevel, Mode=OneWay}" IsHitTestVisible="False"/>
+					</MenuItem.Icon>
+				</MenuItem>
+				<MenuItem Header="Volume Types">
+					<MenuItem Header="Checkpoints" Command="{Binding TriggerOverlay.ToggleCheckpoints}" StaysOpenOnClick="True">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.ShowCheckpoints, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem Header="Script Triggers" Command="{Binding TriggerOverlay.ToggleScriptTriggers}" StaysOpenOnClick="True">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.ShowScriptTriggers, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem Header="Teleports" Command="{Binding TriggerOverlay.ToggleTeleports}" StaysOpenOnClick="True">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.ShowTeleports, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem Header="Kill Volumes" Command="{Binding TriggerOverlay.ToggleKillVolumes}" StaysOpenOnClick="True">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.ShowKillVolumes, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem Header="Zone Set Switches" Command="{Binding TriggerOverlay.ToggleZoneSets}" StaysOpenOnClick="True">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.ShowZoneSets, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem Header="Location Names" Command="{Binding TriggerOverlay.ToggleLocations}" StaysOpenOnClick="True">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.ShowLocations, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+					<MenuItem Header="Other (Not Used by Scripts)" Command="{Binding TriggerOverlay.ToggleUnnamed}" StaysOpenOnClick="True" ToolTip.Tip="Plain volumes no mission script tests: unnamed ones and ones whose name was recovered by hash cracking">
+						<MenuItem.Icon>
+							<CheckBox IsChecked="{Binding TriggerOverlay.ShowUnnamed, Mode=OneWay}" IsHitTestVisible="False"/>
+						</MenuItem.Icon>
+					</MenuItem>
+				</MenuItem>
+				<MenuItem Header="{Binding TriggerOverlay.DistanceText}">
+					<MenuItem Header="100 units" Command="{Binding TriggerOverlay.SetDistance}" CommandParameter="100"/>
+					<MenuItem Header="250 units" Command="{Binding TriggerOverlay.SetDistance}" CommandParameter="250"/>
+					<MenuItem Header="500 units" Command="{Binding TriggerOverlay.SetDistance}" CommandParameter="500"/>
+					<MenuItem Header="1000 units" Command="{Binding TriggerOverlay.SetDistance}" CommandParameter="1000"/>
+					<MenuItem Header="Unlimited" Command="{Binding TriggerOverlay.SetDistance}" CommandParameter="unlimited"/>
+				</MenuItem>
+			</MenuItem>
             <MenuItem Header="About" Click="aboutMenu_Click"></MenuItem>
         </Menu>
         <StackPanel Orientation="Horizontal"  DockPanel.Dock="Bottom">
