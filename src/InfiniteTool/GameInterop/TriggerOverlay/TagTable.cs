@@ -17,6 +17,7 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 		private static readonly Dictionary<string, long> KnownPointers = new()
 		{
 			["6.10021.16272.0"] = 0x41A79E8, // March 2022 speedrun build
+			["6.10026.18197.0"] = 0x3ED1A80, // current patch
 		};
 
 		private static readonly byte[] HeaderName = Encoding.ASCII.GetBytes("tag instances\0");

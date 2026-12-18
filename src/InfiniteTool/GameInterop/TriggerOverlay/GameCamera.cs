@@ -55,6 +55,7 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 		private static readonly Dictionary<string, (long PointerRva, int Offset)> KnownLocations = new()
 		{
 			["6.10021.16272.0"] = (0x41E6A78, 0x198FC), // March 2022 speedrun build
+			["6.10026.18197.0"] = (0x3F108B8, 0x198FC), // current patch (pointer from code signatures; checked before use, scan if wrong)
 		};
 
 		private const int FrustumOffset = 0xE4;

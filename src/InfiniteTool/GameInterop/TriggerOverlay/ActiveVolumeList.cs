@@ -10,19 +10,20 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 	/// "trigger volumes" block, other sources are kits/prefabs placed in it.
 	///
 	/// Found from the engine's point-in-volume test: [global] -> +0x8 is the active level's levl tag
-	/// data, whose block at +0xB24 holds one runtime list per object type (0x18 bytes each); trigger
-	/// volumes are type 0x21, with the entry array at +0x4 and the count at +0x14.
+	/// data, whose "block offsets" block (+0xB24 on the speedrun build) holds one runtime list per object
+	/// type (0x18 bytes each); trigger volumes are type 0x21, with the entry array at +0x4 and the count
+	/// at +0x14.
 	/// </summary>
 	public static class ActiveVolumeList
 	{
-		/// <summary>Build -> image offset of the global holding the active level.</summary>
-		private static readonly Dictionary<string, long> KnownGlobals = new()
+		/// <summary>Build -> (image offset of the global holding the active level, levl "block offsets" block offset).</summary>
+		private static readonly Dictionary<string, (long GlobalRva, int TypeListsBlock)> KnownGlobals = new()
 		{
-			["6.10021.16272.0"] = 0x47195C8, // March 2022 speedrun build
+			["6.10021.16272.0"] = (0x47195C8, 0xB24), // March 2022 speedrun build
+			["6.10026.18197.0"] = (0x445D5A8, 0xA94), // current patch: levl lost 0x90 bytes ahead of the block
 		};
 
 		private const int ActiveLevelOffset = 0x8;
-		private const int TypeListsBlock = 0xB24;  // tag block: elements at +0, count at +0x10
 		private const int TriggerVolumeType = 0x21;
 		private const int TypeListSize = 0x18;
 		private const int ListArrayOffset = 0x4;
@@ -41,13 +42,13 @@ namespace InfiniteTool.GameInterop.TriggerOverlay
 
 		public static Result? Read(ProcessMemory memory, long moduleBase, string version)
 		{
-			if (!KnownGlobals.TryGetValue(version, out long rva))
+			if (!KnownGlobals.TryGetValue(version, out (long GlobalRva, int TypeListsBlock) known))
 			{
 				return null;
 			}
-			long global = memory.ReadInt64(moduleBase + rva);
+			long global = memory.ReadInt64(moduleBase + known.GlobalRva);
 			long level = global > 0x10000 ? memory.ReadInt64(global + ActiveLevelOffset) : 0;
-			byte[]? block = level > 0x10000 ? memory.Read(level + TypeListsBlock, 20) : null;
+			byte[]? block = level > 0x10000 ? memory.Read(level + known.TypeListsBlock, 20) : null;
 			if (block == null || BitConverter.ToInt32(block, 16) <= TriggerVolumeType)
 			{
 				return null;

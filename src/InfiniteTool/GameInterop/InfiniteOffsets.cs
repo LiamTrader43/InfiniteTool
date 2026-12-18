@@ -223,6 +223,10 @@ namespace InfiniteTool
         public nint LevelTagHolder { get; set; }
         public nint BspRecordArray { get; set; }
         public nint BspRecordSize { get; set; }
+
+        // levl "structure bsps" block offset and element size (speedrun 0x80C / 0xF0 when unset)
+        public nint LevelBspBlockOffset { get; set; }
+        public nint LevelBspEntrySize { get; set; }
     }
 #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
 }

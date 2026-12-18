@@ -96,5 +96,7 @@
   // freeze barrier removal: [this]+8 = active levl tag, structure bsp location records (0x6A0 each)
   "LevelTagHolder": "0x47195C8",
   "BspRecordArray": "0x4475778",
-  "BspRecordSize": "0x6A0"
+  "BspRecordSize": "0x6A0",
+  "LevelBspBlockOffset": "0x80C",
+  "LevelBspEntrySize": "0xF0"
 }

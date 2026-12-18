@@ -79,5 +79,13 @@
   "SkullOptionsWordOffset": "0xe045e",
   "GetSkullStateBase": "0x90c820",
   "SkullRuntimeWordOffset": "0xa0",
-  "ApplySkullState": "0xbc8bfc"
+  "ApplySkullState": "0xbc8bfc",
+
+  // freeze barrier removal: [this]+8 = active levl tag, structure bsp location records (0x6A0 each);
+  // levl "structure bsps" block moved to 0x7AC with 0xDC-byte entries on this build
+  "LevelTagHolder": "0x445D5A8",
+  "BspRecordArray": "0x41E9258",
+  "BspRecordSize": "0x6A0",
+  "LevelBspBlockOffset": "0x7AC",
+  "LevelBspEntrySize": "0xDC"
 }
